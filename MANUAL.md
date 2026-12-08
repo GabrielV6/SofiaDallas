@@ -40,7 +40,7 @@ Si no había internet al guardar, aparece **Publicar ahora**.
 
 ## Pedidos
 
-Cada solicitud llega con un número de orden (ej. `FRG-2026-00012`) y te avisa por WhatsApp/email (cuando esté configurado). Entrá con tu email y contraseña.
+Cada solicitud llega con un número de orden (ej. `FRG-2026-00012`). Al confirmar, el cliente ve un botón verde **Enviar por WhatsApp** que te manda el pedido a tu WhatsApp (gratis); respondele en ese mismo chat. Entrá con tu email y contraseña.
 
 - Buscá por número de orden, nombre o teléfono, y filtrá por estado.
 - Tocá un pedido para ver cliente, piezas, cantidades e importe, y **Escribir por WhatsApp** (mensaje ya preparado).

@@ -50,6 +50,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .btn--ghost:hover { color: var(--bg); }
 .btn--accent { background: var(--primary); border-color: var(--primary); }
 .btn--block { width: 100%; }
+.btn--wa { background: #1f9d55; border-color: #1f9d55; color: #fff; font-weight: 600; }
+.btn--wa:hover { background: #18844a; border-color: #18844a; }
+.btn--wa svg { width: 20px; height: 20px; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
 .link-btn { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
 

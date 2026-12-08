@@ -39,7 +39,7 @@ Proyecto independiente, con su propio repositorio (separado del portfolio de Gab
 | Backend de pedidos | Supabase Edge Function (Deno/TypeScript) | `supabase/functions/fragmento-api/` |
 | Base de datos | Supabase Postgres con Row Level Security | `supabase/migrations/` |
 | Multimedia | En el propio repo (fotos optimizadas ≤1600 px WEBP, videos ≤40 MB) o enlaces de YouTube/Vimeo | `media/` |
-| Integraciones | WhatsApp Business Cloud API (oficial), Resend (email), Cloudflare Turnstile (opcional) | secrets de la Edge Function |
+| Integraciones | WhatsApp por enlace `wa.me` (gratis), Resend (email), Cloudflare Turnstile (opcional); WhatsApp Cloud API preparada pero opcional | secrets de la Edge Function |
 
 ### Qué se reutilizó del portfolio
 
@@ -92,7 +92,7 @@ Toda la personalización (nombre, logo, colores, tipografías, Instagram, WhatsA
 
 ## 4. Activar los pedidos online (Supabase) — pendiente de configurar
 
-Mientras no se active, la tienda funciona igual: el cliente arma su pedido y el botón final copia el resumen y abre un mensaje directo de Instagram (o WhatsApp si se configura un WhatsApp comercial público). **No se guarda ni se notifica nada automáticamente** hasta completar estos pasos.
+Mientras no se active, la tienda funciona igual: el cliente arma su pedido y el botón final abre su WhatsApp con el pedido escrito (o Instagram). **No se guarda en el panel ni tiene número de orden** hasta completar estos pasos.
 
 1. **Crear el proyecto**: https://supabase.com → New project (región *South America (São Paulo)*). Plan Free.
 2. **Base de datos**: *SQL Editor* → pegar `supabase/migrations/20261208000000_fragmento_init.sql` → *Run*.
@@ -119,9 +119,18 @@ Mientras no se active, la tienda funciona igual: el cliente arma su pedido y el 
 
 ## 5. Notificaciones
 
-### WhatsApp (oficial: WhatsApp Business Cloud API de Meta) — pendiente de configurar
+### WhatsApp gratis (activo): el cliente envía el pedido desde su WhatsApp
 
-Opción más estable y sin riesgo de bloqueo: la API oficial. No se usan automatizaciones no oficiales.
+Opción elegida, **sin coste**. Al confirmar un pedido (o pedir aviso de una pieza agotada) la web muestra el botón verde **Enviar por WhatsApp**, que abre el WhatsApp del cliente con el mensaje ya escrito para el número de *Marca y ajustes → Pedidos → WhatsApp para recibir pedidos* (`orders.whatsapp` en `data/site.json`). El mensaje incluye número de orden, piezas, cantidades, importe estimado, datos y comentarios. Es el enlace oficial `wa.me` (sin API, sin cuenta de Meta, sin riesgo de bloqueo) y la propietaria responde al cliente en ese mismo chat.
+
+- Sin Supabase: el mensaje se envía igual, pero sin número de orden y sin quedar registrado en el panel.
+- Con Supabase (gratis): el pedido se guarda primero con su número de orden y luego se ofrece el botón de WhatsApp.
+- Límite: si el cliente no pulsa *Enviar*, no llega el WhatsApp (el pedido queda igual en el panel; el email de Resend, también gratis, sirve de respaldo).
+- El número no aparece en *Contacto*, pero el cliente lo ve al abrirse el chat.
+
+### WhatsApp automático (opcional, de pago): WhatsApp Business Cloud API de Meta — no configurado
+
+Solo si en el futuro se quiere que el aviso llegue sin que el cliente pulse nada. El código ya está preparado; si no se cargan estos secrets, simplemente no se usa.
 
 Requisito importante: el aviso se **envía desde un número de empresa** registrado en la API **hacia** el WhatsApp personal de la propietaria. Ese número emisor debe ser distinto del personal (por ejemplo, una SIM nueva o un fijo que pueda recibir el SMS/llamada de verificación).
 
@@ -208,7 +217,8 @@ En la web (`data/site.json`) solo hay datos públicos: URL de la función, URL d
 |---|---|---|
 | GitHub + GitHub Pages | código, catálogo, fotos, web pública | Gratis |
 | Supabase Free | base de datos de pedidos, login de la propietaria, Edge Function | Gratis (500 MB BD, 500.000 invocaciones/mes, 50.000 usuarios). Pro: US$25/mes (backups diarios, sin pausa) |
-| WhatsApp Business Cloud API | aviso por cada pedido/solicitud | ≈ US$0,026 por aviso en Argentina (ARS 37,68 + impuestos, tarifa *utility* oct-2026). 100 pedidos/mes ≈ US$2,6. Más el coste de la línea del número emisor |
+| WhatsApp (enlace `wa.me`, lo envía el cliente) | aviso de cada pedido/solicitud | Gratis |
+| WhatsApp Business Cloud API (opcional, no configurada) | aviso automático | ≈ US$0,026 por aviso en Argentina (ARS 37,68 + impuestos, tarifa *utility* oct-2026). Más el coste de la línea del número emisor |
 | Resend | email de respaldo | Gratis hasta 3.000 emails/mes (100/día) |
 | Cloudflare Turnstile | anti-bots (opcional) | Gratis |
 | Dominio propio (opcional) | p. ej. `fragmento.com.ar` | ~US$10–15/año |

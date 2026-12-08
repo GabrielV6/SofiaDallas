@@ -3,7 +3,7 @@ import { isPurchasable, effectiveStatus, maxQty, publicProducts, images, cover, 
 import { createCart, cartTotal } from "./lib/cart.js";
 import { validateContact, LIMITS } from "./lib/validate.js";
 import { loadData, applyTheme } from "./lib/data.js";
-import { backendReady, sendRequest, orderText } from "./lib/api.js";
+import { backendReady, sendRequest, orderText, ordersWhatsApp, cartItems, waitlistText } from "./lib/api.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const state = { site: null, products: [], visible: [], filter: "all", onlyAvailable: false, step: "cart", contact: {}, startedAt: Date.now(), lastOrder: null };
@@ -171,8 +171,9 @@ function soldOutBlock(p) {
 function waitlistForm(p) {
   const box = $("#waitlist");
   if (!backendReady(state.site)) {
-    box.innerHTML = `<p style="margin:0">Escribinos y te avisamos cuando vuelva <b>${esc(p.name)}</b>.</p>${manualSendButtons(`Hola! Me interesa "${p.name}", que figura agotado. ¿Me avisan si vuelve a haber?`)}`;
-    bindManualButtons(box, `Hola! Me interesa "${p.name}", que figura agotado. ¿Me avisan si vuelve a haber?`);
+    const text = waitlistText(state.site, p.name, null);
+    box.innerHTML = `<p style="margin:0">Escribinos y te avisamos cuando vuelva <b>${esc(p.name)}</b>.</p>${sendButtons(text)}`;
+    bindSendButtons(box, text);
     return;
   }
   box.innerHTML = `<form class="form" id="wl-form" novalidate>
@@ -198,8 +199,11 @@ function waitlistForm(p) {
     btn.disabled = true; btn.textContent = "Enviando…";
     try {
       await sendRequest(state.site, { type: "waitlist", productId: p.id, customer: check.value, website: data.website, startedAt: state.startedAt, turnstileToken: takeTurnstileToken() });
+      const text = waitlistText(state.site, p.name, check.value);
       box.innerHTML = `<span class="stamp">AGOTADO</span><p style="margin:0"><b>¡Listo, ${esc(check.value.name.split(" ")[0])}!</b> Guardamos tu solicitud.
-        Te vamos a contactar si vuelve a haber esta pieza. Recordá que no es una reserva ni una compra.</p>`;
+        Te vamos a contactar si vuelve a haber esta pieza. Recordá que no es una reserva ni una compra.</p>
+        ${ordersWhatsApp(state.site) ? `<p class="note note--warn" style="margin:0"><b>Último paso:</b> enviános el aviso por WhatsApp para que nos llegue al instante.</p>${sendButtons(text)}` : ""}`;
+      bindSendButtons(box, text);
     } catch (err) {
       showErrors(f, err.fields || {});
       toast(err.message);
@@ -287,17 +291,22 @@ function renderCart() {
 
   if (step === "done" && state.lastOrder) {
     const o = state.lastOrder;
+    const text = orderText(state.site, o.items, o.total, o.contact, o.orderNumber);
+    const wa = ordersWhatsApp(state.site);
     body.innerHTML = `<div class="done">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
-        <h3 style="margin:0">Solicitud recibida</h3>
+        <h3 style="margin:0">Solicitud registrada</h3>
         <span class="muted">Número de orden</span><div class="done__num">${esc(o.orderNumber)}</div>
         <span class="muted" style="font-size:.85rem">${esc(new Date(o.createdAt).toLocaleString(state.site.orders.locale || "es-AR"))}</span>
       </div>
+      ${wa ? `<p class="note note--warn" style="text-align:center"><b>Último paso:</b> tocá el botón para enviarnos el pedido por WhatsApp. Así nos llega al instante y te respondemos por ahí.</p>
+        ${sendButtons(text)}` : ""}
       <div>${o.items.map((it) => `<div class="line" style="grid-template-columns:1fr auto"><div><div class="line__name">${esc(it.name)}</div>
         <div class="line__meta">${it.qty} × ${price(it.unitPrice)}</div></div><div class="line__total">${price(it.subtotal)}</div></div>`).join("")}</div>
       <div class="total"><span>Importe estimado</span><b>${price(o.total)}</b></div>
-      <p class="note note--warn">${esc(state.site.orders.confirmationMessage)}</p>
-      <div class="drawer__foot"><button class="btn btn--block" data-close>Seguir mirando</button></div>`;
+      <p class="note">${esc(state.site.orders.confirmationMessage)}</p>
+      <div class="drawer__foot"><button class="btn btn--block btn--ghost" data-close>Seguir mirando</button></div>`;
+    bindSendButtons(body, text);
     return;
   }
 
@@ -348,30 +357,30 @@ function renderCart() {
     ${online ? `<div class="ts" id="co-ts"></div>
       <div class="drawer__foot"><button class="btn btn--block btn--accent" id="confirm">Confirmar solicitud</button>
       <button class="link-btn" data-go="data">← Editar mis datos</button></div>`
-    : `<p class="note note--warn">Los pedidos online todavía no están activados. Enviá este resumen por mensaje y te respondemos para confirmar.</p>
-      ${manualSendButtons(orderText(state.site, lines, c))}<button class="link-btn" data-go="data">← Editar mis datos</button>`}`;
+    : `<p class="note note--warn">Tocá el botón para enviarnos el pedido por mensaje. Te respondemos para confirmar disponibilidad, envío y pago.</p>
+      ${sendButtons(orderText(state.site, cartItems(lines), cartTotal(lines), c))}<button class="link-btn" data-go="data">← Editar mis datos</button>`}`;
   if (online) {
     renderTurnstile("#co-ts");
     $("#confirm").addEventListener("click", submitOrder);
   } else {
-    bindManualButtons(body, orderText(state.site, lines, c));
+    bindSendButtons(body, orderText(state.site, cartItems(lines), cartTotal(lines), c));
   }
 }
 
 function vesselsMini() { return `<div style="width:120px;height:150px;border-radius:999px 999px 14px 14px;overflow:hidden">${vessels(2)}</div>`; }
 
-// Fallback while the backend is not configured: the customer sends the summary herself.
-function manualSendButtons() {
-  const c = state.site.contact;
-  const ig = instagramHandle(c.instagram).slice(1);
+// The customer sends the message from her own WhatsApp (free and official). Instagram is the fallback.
+function sendButtons(text) {
+  const wa = waLink(ordersWhatsApp(state.site), text);
+  const ig = instagramHandle(state.site.contact.instagram).slice(1);
   return `<div class="drawer__foot">
-    ${ig ? `<button class="btn btn--block" data-manual="ig">Copiar y enviar por Instagram</button>` : ""}
-    ${waLink(c.whatsapp) ? `<button class="btn btn--block btn--ghost" data-manual="wa">Enviar por WhatsApp</button>` : ""}</div>`;
+    ${wa ? `<a class="btn btn--block btn--wa" href="${esc(wa)}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 19l-4 1z"/></svg>Enviar por WhatsApp</a>` : ""}
+    ${ig ? `<button class="btn btn--block${wa ? " btn--ghost" : ""}" data-send="ig">${wa ? "O enviarlo por Instagram" : "Copiar y enviar por Instagram"}</button>` : ""}</div>`;
 }
-function bindManualButtons(root, text) {
-  root.querySelectorAll("[data-manual]").forEach((b) => b.addEventListener("click", async () => {
-    if (b.dataset.manual === "wa") return window.open(waLink(state.site.contact.whatsapp, text), "_blank", "noopener");
-    try { await navigator.clipboard.writeText(text); toast("Resumen copiado: pegalo en el mensaje de Instagram."); } catch { /* clipboard blocked */ }
+function bindSendButtons(root, text) {
+  root.querySelectorAll("[data-send=ig]").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); toast("Mensaje copiado: pegalo en el chat de Instagram."); } catch { /* clipboard blocked */ }
     window.open(`https://ig.me/m/${instagramHandle(state.site.contact.instagram).slice(1)}`, "_blank", "noopener");
   }));
 }
@@ -387,7 +396,7 @@ async function submitOrder() {
       items: cart.items.map((i) => ({ id: i.id, qty: i.qty })),
       customer, website, startedAt: state.startedAt, turnstileToken: takeTurnstileToken(),
     });
-    state.lastOrder = res.order;
+    state.lastOrder = { ...res.order, contact: customer };
     cart.clear();
     updateCount();
     setStep("done");

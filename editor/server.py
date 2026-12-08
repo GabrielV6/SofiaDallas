@@ -176,6 +176,7 @@ def validate_site(s):
         "categories": [],
         "orders": {
             "currency": text(o.get("currency") or "ARS", "Moneda", 3).upper(),
+            "whatsapp": text(o.get("whatsapp"), "WhatsApp para recibir pedidos", 25),
             "locale": text(o.get("locale") or "es-AR", "Formato regional", 10),
             "maxQtyPerItem": o.get("maxQtyPerItem", 10),
             "maxDistinctItems": o.get("maxDistinctItems", 20),
@@ -202,6 +203,9 @@ def validate_site(s):
     wa = out["contact"]["whatsapp"]
     if wa and not re.match(r"^\+?[\d\s()-]{8,25}$", wa):
         raise Invalid("WhatsApp comercial: escribe el número con código de país, por ejemplo +54 9 11 2345 6789.")
+    owa = out["orders"]["whatsapp"]
+    if owa and not re.match(r"^\+?[\d\s()-]{8,25}$", owa):
+        raise Invalid("WhatsApp para recibir pedidos: escribe el número con código de país, por ejemplo +54 9 11 2345 6789.")
     if out["contact"]["email"] and not EMAIL.match(out["contact"]["email"]):
         raise Invalid("El correo de contacto no es válido.")
     if not re.match(r"^[A-Z]{3}$", out["orders"]["currency"]):

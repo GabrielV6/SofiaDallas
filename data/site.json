@@ -39,6 +39,7 @@
   ],
   "orders": {
     "currency": "ARS",
+    "whatsapp": "+54 9 11 6572 7011",
     "locale": "es-AR",
     "maxQtyPerItem": 10,
     "maxDistinctItems": 20,

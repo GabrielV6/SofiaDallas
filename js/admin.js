@@ -446,6 +446,8 @@ function renderSettings() {
       <div><button type="button" class="btn" id="cat-add">＋ Nueva categoría</button></div>
     </fieldset>
     <fieldset><legend>Pedidos</legend>
+      <label class="fld"><span>WhatsApp para recibir pedidos</span><input type="text" data-k="orders.whatsapp" value="${esc(s.orders.whatsapp || "")}" placeholder="+54 9 11 …" />
+        <small>Al confirmar un pedido o pedir aviso de una pieza agotada, el cliente envía el mensaje a este número desde su WhatsApp (gratis). No se muestra en «Contacto», pero el cliente lo verá al abrirse el chat.</small></label>
       <div class="row3"><label class="fld"><span>Moneda</span><input type="text" data-k="orders.currency" maxlength="3" value="${esc(s.orders.currency)}" /></label>
       <label class="fld"><span>Máx. unidades por pieza</span><input type="number" min="1" max="99" data-k="orders.maxQtyPerItem" data-num value="${s.orders.maxQtyPerItem}" /></label>
       <label class="fld"><span>Máx. piezas distintas</span><input type="number" min="1" max="50" data-k="orders.maxDistinctItems" data-num value="${s.orders.maxDistinctItems}" /></label></div>
@@ -634,7 +636,7 @@ function supaReady() {
 
 function notConfigured(box) {
   box.innerHTML = `<div class="notice notice--info"><h3>Los pedidos online todavía no están activados</h3>
-    <p>Mientras tanto, la tienda permite a los clientes enviar su pedido por Instagram (resumen copiado automáticamente).</p>
+    <p>Mientras tanto, los clientes igual te envían su pedido por WhatsApp (o Instagram), pero sin número de orden y sin quedar registrado aquí.</p>
     <p>Para activarlos hay que crear la base de datos gratuita en Supabase y completar «Conexión de pedidos online» en <b>Marca y ajustes</b>.
     Los pasos están en <code>README.md</code> → «Activar pedidos online».</p></div>`;
 }
@@ -732,7 +734,8 @@ function openOrder(id) {
         <dt>WhatsApp / tel.</dt><dd>${esc(o.customer_phone)} · <a href="${esc(waLink(o.customer_phone, waText))}" target="_blank" rel="noopener">Escribir por WhatsApp</a></dd>
         <dt>Email</dt><dd>${o.customer_email ? `<a href="mailto:${esc(o.customer_email)}?subject=${encodeURIComponent("Tu pedido " + o.order_number)}">${esc(o.customer_email)}</a>` : "—"}</dd>
         <dt>Comentarios</dt><dd>${esc(o.comments || "—")}</dd>
-        <dt>Avisos enviados</dt><dd class="small">WhatsApp: ${esc(n.whatsapp || "—")} · Email: ${esc(n.email || "—")}</dd></dl></div>
+        <dt>Aviso por email</dt><dd class="small">${esc(n.email || "—")}</dd></dl>
+        <p class="small muted" style="margin:.6rem 0 0">El cliente recibió el botón para enviarte este pedido por WhatsApp. Si no te llegó el mensaje, escribile vos.</p></div>
       <div class="card"><h3>Piezas solicitadas</h3><table class="items"><thead><tr><th>Pieza</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody>
         ${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.unitPrice, o.currency)}</td><td>${money(i.subtotal, o.currency)}</td></tr>`).join("")}
         </tbody><tfoot><tr><th colspan="3">Importe estimado</th><th>${money(o.total, o.currency)}</th></tr></tfoot></table>
