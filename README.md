@@ -2,9 +2,9 @@
 
 Tienda online ligera para **Fragmento** ([@fragmento.sd](https://www.instagram.com/fragmento.sd/)): catálogo con fotos y videos, carrito, solicitudes de compra con número de orden, lista de espera para piezas agotadas, avisos a la propietaria por WhatsApp/email y un panel visual de administración.
 
-- **Repositorio:** https://github.com/GabrielV6/fragmento
-- **Tienda pública:** https://gabrielv6.github.io/fragmento/
-- **Panel (online, pedidos y lista de espera):** https://gabrielv6.github.io/fragmento/admin/
+- **Repositorio:** https://github.com/GabrielV6/SofiaDallas
+- **Tienda pública:** https://gabrielv6.github.io/SofiaDallas/
+- **Panel (online, pedidos y lista de espera):** https://gabrielv6.github.io/SofiaDallas/admin/
 - **Panel completo (en la computadora):** doble clic en `abrir-panel.bat` → http://127.0.0.1:8780/admin/
 - **Manual para la propietaria:** [MANUAL.md](MANUAL.md)
 
@@ -85,7 +85,7 @@ Toda la personalización (nombre, logo, colores, tipografías, Instagram, WhatsA
 ## 3. Requisitos de la computadora de administración
 
 - **Python 3.9+** y **Git** instalados.
-- El repositorio clonado: `git clone https://github.com/GabrielV6/fragmento.git Fragmento`
+- El repositorio clonado: `git clone https://github.com/GabrielV6/SofiaDallas.git Fragmento`
 - Permiso para publicar (push) en el repositorio. Si la propietaria usa **su** computadora, hay que invitarla como colaboradora (GitHub → Settings → Collaborators) y que inicie sesión una vez (Git Credential Manager se abre solo en el primer "Guardar y publicar").
 
 ---
@@ -182,8 +182,8 @@ Gratis. https://dash.cloudflare.com → Turnstile → *Add site* (dominio `gabri
 | Variable | Obligatoria | Valor / ejemplo |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | automáticas | Las crea Supabase. Nunca salen del servidor. |
-| `CATALOG_URL` | sí | `https://gabrielv6.github.io/fragmento/` (de aquí se leen precios y estados) |
-| `ADMIN_URL` | sí | `https://gabrielv6.github.io/fragmento/admin/` (enlace en los avisos) |
+| `CATALOG_URL` | sí | `https://gabrielv6.github.io/SofiaDallas/` (de aquí se leen precios y estados) |
+| `ADMIN_URL` | sí | `https://gabrielv6.github.io/SofiaDallas/admin/` (enlace en los avisos) |
 | `ALLOWED_ORIGINS` | sí | `https://gabrielv6.github.io,http://127.0.0.1:8780` |
 | `RATE_SALT` | sí | texto aleatorio largo (anonimiza las IP del límite de solicitudes) |
 | `OWNER_WHATSAPP` | WhatsApp | número de la propietaria con código de país, solo dígitos: `549XXXXXXXXXX` |

@@ -30,7 +30,7 @@ PORT = 8780
 MAX_JSON = 2 * 1024 * 1024
 MAX_IMAGE = 10 * 1024 * 1024
 MAX_VIDEO = 40 * 1024 * 1024
-PUBLIC_URL = "https://gabrielv6.github.io/fragmento/"
+PUBLIC_URL = "https://gabrielv6.github.io/SofiaDallas/"
 LOCK = threading.Lock()  # one save/restore at a time
 
 STATUSES = {"available", "sold_out", "disabled"}

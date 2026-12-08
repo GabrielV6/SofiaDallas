@@ -5,7 +5,7 @@ Todo se maneja desde el navegador, sin tocar código.
 ## Abrir el panel
 
 - **En la computadora (todo):** doble clic en **`abrir-panel.bat`** (carpeta `Fragmento`). Se abre el panel en el navegador. No cierres la ventana negra mientras lo usás.
-- **Desde el celular o cualquier lugar (solo pedidos y lista de espera):** https://gabrielv6.github.io/fragmento/admin/
+- **Desde el celular o cualquier lugar (solo pedidos y lista de espera):** https://gabrielv6.github.io/SofiaDallas/admin/
 
 ## Productos
 
