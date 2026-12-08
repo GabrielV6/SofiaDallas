@@ -86,8 +86,14 @@ function renderFilters() {
   const cats = (state.site.categories || []).filter((c) => used.has(c.id));
   const chips = [{ id: "all", name: "Todas" }, ...cats];
   if (!chips.some((c) => c.id === state.filter)) state.filter = "all";
-  $("#filters").innerHTML = cats.length > 1 ? chips.map((c) =>
-    `<button class="chip" role="tab" data-cat="${esc(c.id)}" aria-selected="${c.id === state.filter}">${esc(c.name)}</button>`).join("") : "";
+  // The availability toggle only makes sense when some piece is sold out
+  const hasSoldOut = state.visible.some((p) => !isPurchasable(p));
+  if (!hasSoldOut) state.onlyAvailable = false;
+  const catHtml = cats.length > 1 ? `<div class="chips__cats" role="tablist" aria-label="Categorías">${chips.map((c) =>
+    `<button class="chip" role="tab" data-cat="${esc(c.id)}" aria-selected="${c.id === state.filter}">${esc(c.name)}</button>`).join("")}</div>` : "";
+  const availHtml = hasSoldOut ? `<button class="chip chip--avail" data-avail aria-pressed="${state.onlyAvailable}">
+      <span class="chip__dot" aria-hidden="true"></span>Disponibles ahora</button>` : "";
+  $("#filters").innerHTML = catHtml + availHtml;
 }
 
 function renderGrid() {
@@ -424,9 +430,10 @@ function bind() {
   $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) openProduct(c.dataset.id); });
   $("#filters").addEventListener("click", (e) => {
     const c = e.target.closest(".chip"); if (!c) return;
-    state.filter = c.dataset.cat; renderFilters(); renderGrid();
+    if (c.hasAttribute("data-avail")) state.onlyAvailable = !state.onlyAvailable;
+    else state.filter = c.dataset.cat;
+    renderFilters(); renderGrid();
   });
-  $("#only-available").addEventListener("change", (e) => { state.onlyAvailable = e.target.checked; renderGrid(); });
   $("#cart-open").addEventListener("click", openCart);
 
   for (const d of document.querySelectorAll("dialog")) {
