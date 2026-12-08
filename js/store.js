@@ -156,10 +156,17 @@ function openProduct(id, push = true) {
   }));
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
-  if (push) history.replaceState(null, "", `#pieza/${encodeURIComponent(p.id)}`);
+  if (push) pushModal(`#pieza/${encodeURIComponent(p.id)}`);
 }
 
-function soldOutBlock(p) {
+// Each open window (product / cart) adds a step to the browser history, so the phone's
+// "back" button closes it instead of leaving the site.
+function pushModal(hash) {
+  if (history.state?.modal) history.replaceState({ modal: true }, "", hash ?? location.hash);
+  else history.pushState({ modal: true }, "", hash ?? location.hash);
+}
+
+function soldOutBlock() {
   return `<div class="soldout-box" id="waitlist">
     <span class="stamp">AGOTADO</span>
     <p style="margin:0">Esta pieza se agotó. Si te interesa, dejanos tus datos y te avisamos si vuelve a haber o si sale una parecida.
@@ -264,7 +271,7 @@ function setStep(step) {
   state.step = step;
   const order = ["cart", "data", "review", "done"];
   document.querySelectorAll("#steps li").forEach((li) => {
-    const i = order.indexOf(li.dataset.step), cur = order.indexOf(step);
+    const i = order.indexOf(li.dataset.step), cur = order.indexOf(step === "sent" ? "done" : step);
     li.classList.toggle("is-current", i === cur);
     li.classList.toggle("is-done", i < cur);
   });
@@ -310,9 +317,19 @@ function renderCart() {
     return;
   }
 
+  if (step === "sent") {
+    body.innerHTML = `<div class="done">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+        <h3 style="margin:0">¡Gracias!</h3>
+        <p style="margin:0">Te vamos a responder por WhatsApp para confirmar disponibilidad, envío y pago.</p>
+      </div>
+      <div class="drawer__foot"><button class="btn btn--block" data-close>Seguir mirando</button></div>`;
+    return;
+  }
+
   if (!lines.length) {
     state.step = "cart";
-    body.innerHTML = `<div class="done" style="padding-top:2rem">${vesselsMini()}<p>Tu pedido está vacío.</p><a class="btn" href="#piezas" data-close>Ver piezas</a></div>`;
+    body.innerHTML = `<div class="done" style="padding-top:2rem">${vesselsMini()}<p>Tu pedido está vacío.</p><button class="btn" data-close data-scroll="piezas">Ver piezas</button></div>`;
     return;
   }
 
@@ -325,9 +342,10 @@ function renderCart() {
   }
 
   if (step === "data") {
+    const online = backendReady(state.site);
     body.innerHTML = `<form class="form" id="checkout-form" novalidate>
         ${field("name", "Nombre y apellido", "text", "name")}
-        ${field("phone", "WhatsApp o teléfono", "tel", "tel", "Con código de área, por ejemplo 11 2345 6789")}
+        ${field("phone", online ? "WhatsApp o teléfono" : "WhatsApp o teléfono (opcional)", "tel", "tel", "Con código de área, por ejemplo 11 2345 6789")}
         ${field("email", "Correo electrónico (opcional)", "email", "email")}
         ${field("comments", "Comentarios (opcional)", "textarea", "", "Por ejemplo: zona de envío, si es para regalo…")}
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -337,7 +355,8 @@ function renderCart() {
     $("#checkout-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target));
-      const check = validateContact(data, { requirePhone: true });
+      // Without the order database the message goes from the customer's own WhatsApp, so her number is already known
+      const check = validateContact(data, online ? { requirePhone: true } : { requirePhone: false, requireContact: false });
       state.contact = { ...check.value, website: data.website };
       sessionStorage.setItem("fragmento-contact", JSON.stringify(check.value));
       showErrors(e.target, check.errors);
@@ -349,21 +368,25 @@ function renderCart() {
   // review
   const c = state.contact;
   const online = backendReady(state.site);
+  const text = orderText(state.site, cartItems(lines), cartTotal(lines), c);
   body.innerHTML = `<div>${lines.map((l) => lineHtml(l, false)).join("")}</div>
     <div class="total"><span>Importe estimado</span><b>${total}</b></div>
-    <dl class="summary"><dt>Nombre</dt><dd>${esc(c.name)}</dd><dt>WhatsApp / teléfono</dt><dd>${esc(c.phone)}</dd>
+    <dl class="summary"><dt>Nombre</dt><dd>${esc(c.name)}</dd>${c.phone ? `<dt>WhatsApp / teléfono</dt><dd>${esc(c.phone)}</dd>` : ""}
       ${c.email ? `<dt>Email</dt><dd>${esc(c.email)}</dd>` : ""}${c.comments ? `<dt>Comentarios</dt><dd>${esc(c.comments)}</dd>` : ""}</dl>
     <p class="note">${esc(state.site.orders.privacyNote || "")}</p>
     ${online ? `<div class="ts" id="co-ts"></div>
       <div class="drawer__foot"><button class="btn btn--block btn--accent" id="confirm">Confirmar solicitud</button>
       <button class="link-btn" data-go="data">← Editar mis datos</button></div>`
-    : `<p class="note note--warn">Tocá el botón para enviarnos el pedido por mensaje. Te respondemos para confirmar disponibilidad, envío y pago.</p>
-      ${sendButtons(orderText(state.site, cartItems(lines), cartTotal(lines), c))}<button class="link-btn" data-go="data">← Editar mis datos</button>`}`;
+    : `<p class="note note--warn">Tocá el botón verde: se abre tu WhatsApp con el pedido ya escrito, solo tenés que enviarlo. Te respondemos para confirmar disponibilidad, envío y pago.</p>
+      ${sendButtons(text)}
+      <div class="drawer__foot" id="sent-box" hidden><button class="btn btn--block btn--ghost" id="sent-ok">Listo, ya lo envié</button></div>
+      <button class="link-btn" data-go="data">← Editar mis datos</button>`}`;
   if (online) {
     renderTurnstile("#co-ts");
     $("#confirm").addEventListener("click", submitOrder);
   } else {
-    bindSendButtons(body, orderText(state.site, cartItems(lines), cartTotal(lines), c));
+    bindSendButtons(body, text, () => { $("#sent-box").hidden = false; });
+    $("#sent-ok").addEventListener("click", () => { cart.clear(); updateCount(); setStep("sent"); });
   }
 }
 
@@ -378,10 +401,12 @@ function sendButtons(text) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 19l-4 1z"/></svg>Enviar por WhatsApp</a>` : ""}
     ${ig ? `<button class="btn btn--block${wa ? " btn--ghost" : ""}" data-send="ig">${wa ? "O enviarlo por Instagram" : "Copiar y enviar por Instagram"}</button>` : ""}</div>`;
 }
-function bindSendButtons(root, text) {
+function bindSendButtons(root, text, onSent) {
+  root.querySelectorAll(".btn--wa").forEach((a) => a.addEventListener("click", () => onSent && setTimeout(onSent, 400)));
   root.querySelectorAll("[data-send=ig]").forEach((b) => b.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(text); toast("Mensaje copiado: pegalo en el chat de Instagram."); } catch { /* clipboard blocked */ }
     window.open(`https://ig.me/m/${instagramHandle(state.site.contact.instagram).slice(1)}`, "_blank", "noopener");
+    if (onSent) setTimeout(onSent, 400);
   }));
 }
 
@@ -429,9 +454,10 @@ async function refreshCatalog() {
 
 function openCart() {
   const d = $("#cart");
-  if (state.step === "done") state.step = "cart";
+  if (state.step === "done" || state.step === "sent") state.step = "cart";
   setStep(state.step);
   if (!d.open) d.showModal();
+  pushModal(location.hash.startsWith("#pieza/") ? "#piezas" : location.hash || "#");
 }
 
 // ---------- events ----------
@@ -446,12 +472,22 @@ function bind() {
   $("#cart-open").addEventListener("click", openCart);
 
   for (const d of document.querySelectorAll("dialog")) {
-    d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+    d.addEventListener("click", (e) => {
+      if (e.target !== d && !e.target.closest("[data-close]")) return;
+      const to = e.target.closest("[data-scroll]")?.dataset.scroll;
+      d.close();
+      if (to) setTimeout(() => document.getElementById(to)?.scrollIntoView({ behavior: "smooth" }), 50);
+    });
     d.addEventListener("close", () => {
-      if (d.id === "product-modal" && location.hash.startsWith("#pieza/")) history.replaceState(null, "", "#piezas");
-      if (d.id === "cart" && state.step === "done") { state.step = "cart"; state.lastOrder = null; }
+      // Closed with ✕ / outside click: remove the history step we added (unless another window took its place)
+      if (history.state?.modal && ![...document.querySelectorAll("dialog")].some((x) => x.open)) history.back();
+      if (d.id === "cart" && (state.step === "done" || state.step === "sent")) { state.step = "cart"; state.lastOrder = null; }
     });
   }
+  // Phone/browser "back" button: close whatever is open
+  addEventListener("popstate", () => {
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  });
 
   const pm = $("#product-modal");
   pm.addEventListener("click", (e) => {
@@ -495,7 +531,10 @@ function bind() {
 
 function route() {
   const m = location.hash.match(/^#pieza\/(.+)$/);
-  if (m) openProduct(decodeURIComponent(m[1]), false);
+  if (!m || history.state?.modal) return;
+  // Shared link to a piece: keep the catalog underneath so "back" returns to it
+  history.replaceState(null, "", "#piezas");
+  openProduct(decodeURIComponent(m[1]));
 }
 
 async function init() {
@@ -505,7 +544,7 @@ async function init() {
     state.products = data.products;
     state.visible = publicProducts(data.products);
     $("#preview-bar").hidden = !data.preview;
-  } catch (e) {
+  } catch {
     document.querySelector("main").innerHTML = `<div class="wrap section"><p class="empty">No se pudo cargar la tienda. Recargá la página en unos segundos.</p></div>`;
     return;
   }

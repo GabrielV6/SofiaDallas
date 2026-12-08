@@ -249,6 +249,10 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); 
   .card__name { font-size: 1.05rem; }
   .badge { top: 10px; left: 10px; font-size: .64rem; }
   .modal { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; max-width: 100%; }
+  /* On phones the close button and the "add" button stay visible while scrolling the piece */
+  .modal > .modal__close { position: sticky; top: 12px; display: block; margin: 12px 12px -52px auto; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  .buy { position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: .8rem 0 calc(.8rem + env(safe-area-inset-bottom)); }
+  .buy .btn { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

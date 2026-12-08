@@ -156,6 +156,7 @@ class EditorTest(unittest.TestCase):
         bad(lambda s, p: s["theme"]["colors"].update(primary="red;}"), "Color")
         bad(lambda s, p: s["contact"].update(instagram="javascript:alert(1)"), "https://")
         bad(lambda s, p: p[0].update(price=-1), "Precio")
+        bad(lambda s, p: p[0].update(price=0, status="available"), "no tiene precio")
         bad(lambda s, p: p[0].update(status="gratis"), "Estado")
         bad(lambda s, p: p[0].update(media=[{"type": "image", "src": "media/products/../../editor/server.py"}]), "archivo")
         bad(lambda s, p: p[0].update(media=[{"type": "embed", "url": "javascript:alert(1)"}]), "https://")

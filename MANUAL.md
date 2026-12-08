@@ -11,7 +11,7 @@ Todo se maneja desde el navegador, sin tocar código.
 
 | Quiero… | Cómo |
 |---|---|
-| Crear un producto | **＋ Nuevo producto** → completá nombre, precio, categoría, descripción, fotos → **Listo**. Empieza *Desactivado*: elegí **Disponible** para que aparezca. |
+| Crear un producto | **＋ Nuevo producto** → completá nombre, **precio** (podés escribir `18.000` o `18000`), categoría, descripción y fotos → **Listo** → **💾 Guardar y publicar**. Si todavía no está lista, elegí **Desactivado**. Una pieza visible sin precio no se puede publicar (el panel te avisa). |
 | Subir fotos | En el producto: **📷 Agregar fotos** (podés elegir varias). Se achican solas. La primera es la que se ve en el catálogo; ordenalas con ◀ ▶, quitá con 🗑. |
 | Agregar un video | **🎬 Agregar video** (hasta 40 MB) o **🔗 Video de YouTube/Vimeo** (pegás el enlace). |
 | Cambiar un precio | Escribilo directamente en la lista (o dentro de **Editar**). |

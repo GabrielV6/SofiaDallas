@@ -256,6 +256,8 @@ def validate_products(products, site):
         status = p.get("status")
         if status not in STATUSES:
             raise Invalid(f"Estado no válido en {label}.")
+        if status != "disabled" and not p.get("archived") and price <= 0:
+            raise Invalid(f"{label} no tiene precio. Escribí el precio, o dejala «Desactivada» si todavía no está lista.")
         category = text(p.get("category"), f"Categoría de {label}", 60)
         if category and category not in cats:
             raise Invalid(f"{label} usa una categoría que ya no existe. Elige otra.")

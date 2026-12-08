@@ -10,7 +10,7 @@ export function phoneDigits(v) {
   return String(v ?? "").replace(/\D/g, "");
 }
 
-export function validateContact(input, { requirePhone = true } = {}) {
+export function validateContact(input, { requirePhone = true, requireContact = true } = {}) {
   const errors = {};
   const name = cleanText(input.name, LIMITS.name + 1);
   const phoneRaw = cleanText(input.phone, 30);
@@ -27,7 +27,7 @@ export function validateContact(input, { requirePhone = true } = {}) {
     errors.phone = "Necesitamos un WhatsApp o teléfono para contactarte.";
   }
   if (email && (email.length > LIMITS.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) errors.email = "El correo no parece válido.";
-  if (!requirePhone && !phoneRaw && !email) errors.phone = "Dejanos un WhatsApp, teléfono o correo.";
+  if (requireContact && !requirePhone && !phoneRaw && !email) errors.phone = "Dejanos un WhatsApp, teléfono o correo.";
   if (comments.length > LIMITS.comments) errors.comments = `Máximo ${LIMITS.comments} caracteres.`;
 
   return { ok: Object.keys(errors).length === 0, errors, value: { name, phone: phoneRaw, email, comments } };

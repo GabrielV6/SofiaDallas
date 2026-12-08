@@ -54,6 +54,14 @@ async function api(path, opts = {}) {
 }
 
 const money = (n, cur) => formatPrice(n, { ...(S.site?.orders || {}), ...(cur ? { currency: cur } : {}) });
+
+// "18.000", "$ 18000", "18000,50" → 18000 / 18000.5 (Argentine format: dot = thousands, comma = decimals)
+function parsePrice(raw) {
+  const s = String(raw ?? "").replace(/[$\s]/g, "").replace(/\./g, "").replace(",", ".");
+  if (!s) return 0;
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  return Number(s);
+}
 const fmtDate = (iso) => new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
 const snapshot = () => JSON.stringify({ site: S.site, products: S.products });
 const isDirty = () => S.local && snapshot() !== S.saved;
@@ -142,7 +150,7 @@ function renderProducts() {
       ${img ? `<img class="pthumb" src="../${esc(img.src)}" alt="" />` : `<span class="pthumb">sin foto</span>`}
       <div class="pname"><b>${esc(p.name)}${p.featured ? `<span class="tag tag--feat">★ en portada</span>` : ""}${p.archived ? `<span class="tag">archivado</span>` : ""}</b>
         <span>${esc(categoryName(S.site, p.category) || "Sin categoría")} · ${p.stock == null ? "sin control de stock" : `stock: ${p.stock}`}${eff !== p.status ? " · se muestra AGOTADO (stock 0)" : ""}</span></div>
-      <label class="price-in"><span class="muted">$</span><input type="number" min="0" step="1" value="${p.price}" data-act="price" aria-label="Precio de ${esc(p.name)}" /></label>
+      <label class="price-in"><span class="muted">$</span><input type="text" inputmode="numeric" value="${p.price}" data-act="price" aria-label="Precio de ${esc(p.name)}" /></label>
       <select class="stsel st" data-act="status" data-v="${p.status}" aria-label="Estado de ${esc(p.name)}">
         ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${v.label}</option>`).join("")}</select>
       <div class="ractions">
@@ -169,7 +177,7 @@ function uniqueId(name) {
 
 function newProduct() {
   const p = {
-    id: uniqueId("nueva-pieza"), name: "Nueva pieza", category: S.site.categories[0]?.id || "", price: 0, status: "disabled",
+    id: uniqueId("nueva-pieza"), name: "Nueva pieza", category: "", price: 0, status: "available",
     archived: false, stock: 1, featured: false, description: "", features: [], media: [],
   };
   change(() => S.products.unshift(p));
@@ -218,8 +226,9 @@ function bindProducts() {
     const p = row && findP(row.dataset.id);
     if (!p) return;
     if (e.target.dataset.act === "price") {
-      const v = Number(e.target.value);
-      if (!(v >= 0)) return toast("Precio no válido.", true);
+      const v = parsePrice(e.target.value);
+      if (v == null) { e.target.value = p.price; return toast("Escribí el precio solo con números, por ejemplo 18000.", true); }
+      e.target.value = v;
       change(() => { p.price = v; });
       toast(`Precio actualizado: ${money(v)}`);
     }
@@ -268,7 +277,8 @@ function openProductEditor(id, isNew = false) {
     <div class="sheet__body" id="ed-body">
       <label class="fld"><span>Nombre</span><input type="text" name="name" maxlength="120" value="${esc(p.name)}" /></label>
       <div class="row3">
-        <label class="fld"><span>Precio</span><input type="number" name="price" min="0" step="1" value="${p.price}" /></label>
+        <label class="fld"><span>Precio</span><input type="text" inputmode="numeric" name="price" value="${p.price || ""}" placeholder="Ej.: 18000" />
+          <small>${money(p.price || 0)}</small></label>
         <label class="fld"><span>Categoría</span><select name="category"><option value="">Sin categoría</option>${cats}</select>
           <small>Se crean en «Marca y ajustes».</small></label>
         <label class="fld"><span>Stock</span><input type="number" name="stock" min="0" step="1" value="${p.stock ?? ""}" placeholder="sin control" />
@@ -309,7 +319,10 @@ function openProductEditor(id, isNew = false) {
           d.dataset.id = p.id;
         }
       }
-      if (n === "price") p.price = Math.max(0, Number(t.value) || 0);
+      if (n === "price") {
+        p.price = parsePrice(t.value) ?? 0;
+        t.closest(".fld").querySelector("small").textContent = money(p.price);
+      }
       if (n === "stock") p.stock = t.value === "" ? null : Math.max(0, Math.floor(Number(t.value)) || 0);
       if (n === "category") p.category = t.value;
       if (n === "status") p.status = t.value;
@@ -384,8 +397,8 @@ async function addPhotos(p, files) {
       const blob = await resizeImage(f);
       const path = await upload(blob, "image", "products", p.id);
       change(() => p.media.push({ type: "image", src: path, alt: "" }));
-    } catch (e) {
-      toast(`No se pudo subir ${f.name}: ${e.message}`, true);
+    } catch {
+      toast(`No se pudo subir «${f.name}». Probá con una foto JPG o PNG (las fotos HEIC del iPhone a veces no se pueden leer: mandátela por WhatsApp a vos misma y guardala de nuevo).`, true);
     }
     renderMedia(p);
   }
@@ -448,19 +461,20 @@ function renderSettings() {
     <fieldset><legend>Pedidos</legend>
       <label class="fld"><span>WhatsApp para recibir pedidos</span><input type="text" data-k="orders.whatsapp" value="${esc(s.orders.whatsapp || "")}" placeholder="+54 9 11 …" />
         <small>Al confirmar un pedido o pedir aviso de una pieza agotada, el cliente envía el mensaje a este número desde su WhatsApp (gratis). No se muestra en «Contacto», pero el cliente lo verá al abrirse el chat.</small></label>
-      <div class="row3"><label class="fld"><span>Moneda</span><input type="text" data-k="orders.currency" maxlength="3" value="${esc(s.orders.currency)}" /></label>
-      <label class="fld"><span>Máx. unidades por pieza</span><input type="number" min="1" max="99" data-k="orders.maxQtyPerItem" data-num value="${s.orders.maxQtyPerItem}" /></label>
-      <label class="fld"><span>Máx. piezas distintas</span><input type="number" min="1" max="50" data-k="orders.maxDistinctItems" data-num value="${s.orders.maxDistinctItems}" /></label></div>
       <label class="fld"><span>Mensaje al confirmar la solicitud</span><textarea data-k="orders.confirmationMessage" rows="3" maxlength="800">${esc(s.orders.confirmationMessage)}</textarea></label>
       <label class="fld"><span>Nota de privacidad</span><textarea data-k="orders.privacyNote" rows="2" maxlength="400">${esc(s.orders.privacyNote)}</textarea></label>
     </fieldset>
-    <fieldset><legend>Conexión de pedidos online (técnico)</legend>
+    <details class="adv card"><summary>Ajustes avanzados (no hace falta tocarlos)</summary>
+      <div class="row3" style="margin-top:.8rem"><label class="fld"><span>Moneda</span><input type="text" data-k="orders.currency" maxlength="3" value="${esc(s.orders.currency)}" /></label>
+      <label class="fld"><span>Máx. unidades por pieza</span><input type="number" min="1" max="99" data-k="orders.maxQtyPerItem" data-num value="${s.orders.maxQtyPerItem}" /></label>
+      <label class="fld"><span>Máx. piezas distintas</span><input type="number" min="1" max="50" data-k="orders.maxDistinctItems" data-num value="${s.orders.maxDistinctItems}" /></label></div>
+      <h3 style="margin-top:1rem">Conexión de pedidos online (Supabase)</h3>
       <p class="small muted" style="margin:0">Se completa una sola vez al activar Supabase (ver README). Nunca pegues aquí claves secretas: solo la clave pública.</p>
       <label class="fld"><span>URL de la función de pedidos</span><input type="url" data-k="backend.apiUrl" value="${esc(s.backend.apiUrl)}" placeholder="https://xxxx.supabase.co/functions/v1/fragmento-api" /></label>
       <div class="row2"><label class="fld"><span>URL de Supabase</span><input type="url" data-k="backend.supabaseUrl" value="${esc(s.backend.supabaseUrl)}" placeholder="https://xxxx.supabase.co" /></label>
       <label class="fld"><span>Clave pública (anon / publishable)</span><input type="text" data-k="backend.supabaseAnonKey" value="${esc(s.backend.supabaseAnonKey)}" /></label></div>
       <label class="fld"><span>Clave de sitio Cloudflare Turnstile (opcional, anti-spam)</span><input type="text" data-k="backend.turnstileSiteKey" value="${esc(s.backend.turnstileSiteKey)}" /></label>
-    </fieldset>`;
+    </details>`;
 }
 
 function setPath(obj, path, value) {
@@ -907,7 +921,10 @@ async function init() {
   ed.addEventListener("click", (e) => { if (e.target === ed || e.target.closest("[data-close]")) ed.close(); });
   ed.addEventListener("close", () => {
     if (ed.dataset.kind === "order") history.replaceState(null, "", "#");
-    if (ed.dataset.kind === "product") renderProducts();
+    if (ed.dataset.kind === "product") {
+      renderProducts();
+      if (isDirty()) toast("Cambios guardados en el panel. Para que se vean en la web, pulsá «💾 Guardar y publicar» (abajo a la derecha).");
+    }
   });
   $("#undo").addEventListener("click", undo);
   $("#save").addEventListener("click", () => save());
