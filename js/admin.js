@@ -140,7 +140,7 @@ function renderProducts() {
     return `<li class="prow" data-id="${esc(p.id)}" draggable="${draggable}">
       <span class="handle" title="${draggable ? "Arrastrar para ordenar" : "Quitá el filtro para ordenar"}">${draggable ? "⠿" : ""}</span>
       ${img ? `<img class="pthumb" src="../${esc(img.src)}" alt="" />` : `<span class="pthumb">sin foto</span>`}
-      <div class="pname"><b>${esc(p.name)}${p.featured ? `<span class="tag tag--feat">★ destacado</span>` : ""}${p.archived ? `<span class="tag">archivado</span>` : ""}</b>
+      <div class="pname"><b>${esc(p.name)}${p.featured ? `<span class="tag tag--feat">★ en portada</span>` : ""}${p.archived ? `<span class="tag">archivado</span>` : ""}</b>
         <span>${esc(categoryName(S.site, p.category) || "Sin categoría")} · ${p.stock == null ? "sin control de stock" : `stock: ${p.stock}`}${eff !== p.status ? " · se muestra AGOTADO (stock 0)" : ""}</span></div>
       <label class="price-in"><span class="muted">$</span><input type="number" min="0" step="1" value="${p.price}" data-act="price" aria-label="Precio de ${esc(p.name)}" /></label>
       <select class="stsel st" data-act="status" data-v="${p.status}" aria-label="Estado de ${esc(p.name)}">
@@ -277,11 +277,12 @@ function openProductEditor(id, isNew = false) {
       <div class="fld"><span>Estado en la tienda</span>
         <div class="choices">${Object.entries({ available: "Se ve y se puede pedir.", sold_out: "Se ve con etiqueta AGOTADO y se puede pedir aviso.", disabled: "No se ve en la tienda. No se pierde nada." })
           .map(([k, txt]) => `<label class="choice"><input type="radio" name="status" value="${k}" ${p.status === k ? "checked" : ""} /><b>${STATUS[k].label}</b>${txt}</label>`).join("")}</div></div>
-      <label class="check"><input type="checkbox" name="featured" ${p.featured ? "checked" : ""} /> Destacado (su foto puede usarse en la portada)</label>
+      <label class="check"><input type="checkbox" name="featured" ${p.featured ? "checked" : ""} /> Usar la primera foto de esta pieza como foto de portada de la web
+        <small class="muted">(solo si en «Marca y ajustes» no elegiste una foto de portada)</small></label>
       <label class="fld"><span>Descripción</span><textarea name="description" rows="5" maxlength="4000">${esc(p.description)}</textarea>
         <small>Dejá una línea en blanco para separar párrafos.</small></label>
       <label class="fld"><span>Características</span><textarea name="features" rows="4" placeholder="Una por línea. Ej.: Capacidad 300 ml">${esc((p.features || []).join("\n"))}</textarea></label>
-      <div class="fld"><span>Fotos y videos</span><small>La primera foto es la portada. Las fotos se optimizan solas al subirlas.</small>
+      <div class="fld"><span>Fotos y videos</span><small>La primera foto es la que se ve en el catálogo; las demás aparecen al abrir la pieza. Se optimizan solas al subirlas.</small>
         <div class="media" id="ed-media"></div>
         <div class="madd">
           <span class="btn file-btn">📷 Agregar fotos<input type="file" accept="image/*" multiple id="ed-photos" /></span>
@@ -312,7 +313,11 @@ function openProductEditor(id, isNew = false) {
       if (n === "stock") p.stock = t.value === "" ? null : Math.max(0, Math.floor(Number(t.value)) || 0);
       if (n === "category") p.category = t.value;
       if (n === "status") p.status = t.value;
-      if (n === "featured") p.featured = t.checked;
+      if (n === "featured") {
+        // Only one piece can provide the cover photo
+        if (t.checked) S.products.forEach((x) => { x.featured = false; });
+        p.featured = t.checked;
+      }
       if (n === "description") p.description = t.value;
       if (n === "features") p.features = t.value.split("\n").map((x) => x.trim()).filter(Boolean);
     }, `${p.id}:${n}`);
@@ -334,7 +339,7 @@ function renderMedia(p) {
   const firstImg = p.media.findIndex((m) => m.type === "image");
   box.innerHTML = p.media.map((m, i) => `<div class="mtile">
       ${m.type === "image" ? `<img src="../${esc(m.src)}" alt="" />` : m.type === "video" ? `<video src="../${esc(m.src)}" muted preload="metadata"></video>` : `<div class="embed">🔗 ${esc(m.url)}</div>`}
-      ${i === firstImg ? `<span class="cover">Portada</span>` : ""}
+      ${i === firstImg ? `<span class="cover">En catálogo</span>` : ""}
       <div class="mtools"><button data-m="left" data-i="${i}" title="Mover a la izquierda">◀</button>
       <button data-m="del" data-i="${i}" title="Quitar">🗑</button><button data-m="right" data-i="${i}" title="Mover a la derecha">▶</button></div></div>`).join("")
     || `<div class="muted small">Todavía no hay fotos.</div>`;
@@ -414,7 +419,7 @@ function renderSettings() {
       <label class="fld"><span>Subtítulo</span><textarea data-k="brand.subtitle" rows="2" maxlength="300">${esc(s.brand.subtitle)}</textarea></label>
       <label class="fld"><span>Presentación del taller</span><textarea data-k="brand.about" rows="6" maxlength="3000">${esc(s.brand.about)}</textarea></label>
       <div class="row2">${imgPick("logo", "Logo", "PNG, JPG, WEBP. Idealmente con fondo transparente.")}
-      ${imgPick("heroImage", "Foto de portada", "Si no elegís una, se usa la foto de un producto destacado.")}</div>
+      ${imgPick("heroImage", "Foto de portada", "La foto grande de la página de inicio. Si no elegís una, se usa la pieza marcada «en portada»; si no hay ninguna, la ilustración de la marca.")}</div>
       <label class="check"><input type="checkbox" data-k="brand.showNameNextToLogo" ${s.brand.showNameNextToLogo ? "checked" : ""} /> Mostrar el nombre junto al logo</label>
     </fieldset>
     <fieldset><legend>Colores y tipografías</legend>

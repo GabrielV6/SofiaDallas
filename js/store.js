@@ -52,7 +52,8 @@ function renderBrand() {
   for (const id of ["#ig-top", "#ig-hero"]) { $(id).href = ig; $(id).hidden = !ig; }
 
   const pool = publicProducts(state.products);
-  const heroSrc = safeUrl(brand.heroImage) || safeUrl(cover(pool.find((p) => p.featured && cover(p)) || pool.find(cover))?.src);
+  // Cover photo: only the one chosen in the panel, or the piece explicitly marked "en portada". Never any product photo by chance.
+  const heroSrc = safeUrl(brand.heroImage) || safeUrl(cover(pool.find((p) => p.featured && cover(p)))?.src);
   $("#hero-art").innerHTML = heroSrc ? `<img src="${esc(heroSrc)}" alt="" />` : vessels(0);
 
   const words2 = ["Hecho a mano", "Piezas únicas", "Venta por stock", "No hay dos iguales", "Cerámica de autor"];

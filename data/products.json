@@ -9,9 +9,13 @@
       "status": "disabled",
       "archived": false,
       "stock": 3,
-      "featured": true,
+      "featured": false,
       "description": "Producto de ejemplo (oculto en la web). Editalo con tus datos y fotos, o eliminalo.",
-      "features": ["Gres de alta temperatura", "Capacidad aproximada: 300 ml", "Apta microondas y lavavajillas"],
+      "features": [
+        "Gres de alta temperatura",
+        "Capacidad aproximada: 300 ml",
+        "Apta microondas y lavavajillas"
+      ],
       "media": []
     },
     {
@@ -24,7 +28,10 @@
       "stock": null,
       "featured": false,
       "description": "Otro producto de ejemplo, oculto en la web.",
-      "features": ["Pieza única", "Alto aproximado: 12 cm"],
+      "features": [
+        "Pieza única",
+        "Alto aproximado: 12 cm"
+      ],
       "media": []
     }
   ]

@@ -12,7 +12,7 @@ Todo se maneja desde el navegador, sin tocar código.
 | Quiero… | Cómo |
 |---|---|
 | Crear un producto | **＋ Nuevo producto** → completá nombre, precio, categoría, descripción, fotos → **Listo**. Empieza *Desactivado*: elegí **Disponible** para que aparezca. |
-| Subir fotos | En el producto: **📷 Agregar fotos** (podés elegir varias). Se achican solas. La primera es la portada; ordenalas con ◀ ▶, quitá con 🗑. |
+| Subir fotos | En el producto: **📷 Agregar fotos** (podés elegir varias). Se achican solas. La primera es la que se ve en el catálogo; ordenalas con ◀ ▶, quitá con 🗑. |
 | Agregar un video | **🎬 Agregar video** (hasta 40 MB) o **🔗 Video de YouTube/Vimeo** (pegás el enlace). |
 | Cambiar un precio | Escribilo directamente en la lista (o dentro de **Editar**). |
 | Marcar AGOTADO | En la lista, cambiá el estado a **Agotado**. Sigue visible con la etiqueta AGOTADO y los clientes pueden pedir aviso. |
@@ -21,7 +21,8 @@ Todo se maneja desde el navegador, sin tocar código.
 | Controlar el stock | Campo **Stock** (vacío = sin control). En 0 se muestra AGOTADO solo. Con 1 aparece "Última pieza". |
 | Cambiar el orden | Arrastrá ⠿ o usá ↑ ↓. |
 | Archivar / duplicar / eliminar | Botón **⋯** del producto. *Archivar* lo saca de la lista principal (filtro "Archivados"). *Eliminar* se puede recuperar desde Historial. |
-| Destacar | Casilla **Destacado**: su foto puede usarse en la portada. |
+| Elegir la foto de portada | En **Marca y ajustes → Foto de portada** (la foto grande del inicio). O, dentro de un producto, la casilla **Usar la primera foto de esta pieza como foto de portada**. Las fotos de productos nunca cambian el logo ni la portada por sí solas. |
+| Cambiar el logo | Solo en **Marca y ajustes → Logo** (arriba a la izquierda de la web). |
 
 ## Guardar y publicar
 
